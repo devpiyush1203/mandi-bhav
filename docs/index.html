@@ -4,90 +4,257 @@
 <title>मंडी भाव – आज का भाव और अनुमान</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f6f7f2;--card:#fff;--tx:#1c2a1c;--mut:#5f6b5f;--g:#2e7d32;--r:#c62828;--bd:#dde3d6}
-@media(prefers-color-scheme:dark){:root{--bg:#141a14;--card:#1d261d;--tx:#e8efe6;--mut:#9aa89a;--g:#66bb6a;--r:#ef5350;--bd:#2f3b2f}}
+:root{--bg:#f6f7f2;--card:#fff;--tx:#1c2a1c;--mut:#5f6b5f;--g:#2e7d32;--r:#c62828;--bd:#dde3d6;--pill:#eef5ee}
+@media(prefers-color-scheme:dark){:root{--bg:#141a14;--card:#1d261d;--tx:#e8efe6;--mut:#9aa89a;--g:#66bb6a;--r:#ef5350;--bd:#2f3b2f;--pill:#253325}}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
 header{background:var(--g);color:#fff;padding:16px}header h1{margin:0;font-size:1.3rem}header small{opacity:.9}
-main{max-width:1000px;margin:auto;padding:12px}
+main{max-width:1040px;margin:auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-label{font-size:.8rem;color:var(--mut)}select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem}
-.kpi{display:flex;gap:12px;flex-wrap:wrap}.kpi div{flex:1;min-width:140px}.kpi b{font-size:1.4rem;display:block}
-.up{color:var(--g)}.down{color:var(--r)}.note{font-size:.8rem;color:var(--mut)}
+label{font-size:.8rem;color:var(--mut);display:block;margin-bottom:4px}
+select,input[type=search]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.bar input[type=search]{flex:1;min-width:220px}
+.chk{display:flex;align-items:center;gap:6px;margin:0;font-size:.95rem;color:var(--tx);cursor:pointer;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--pill)}
+.kpi{display:flex;gap:12px;flex-wrap:wrap}.kpi div{flex:1;min-width:140px}.kpi b{font-size:1.35rem;display:block}
+.up{color:var(--g)}.down{color:var(--r)}.note{font-size:.82rem;color:var(--mut);margin:6px 0 0}
+.alt{border-left:4px solid var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--bd);background:var(--pill);color:var(--tx);border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer}
+.chip:hover{border-color:var(--g)}
 .w{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
 </style></head><body>
 <header><h1>🌾 मंडी भाव</h1><small>रोज़ का भाव + अगले 14 दिन का अनुमान (₹ प्रति क्विंटल) · <span id="upd"></span></small></header>
 <main>
-<div class="card f">
-<div><label>राज्य / State</label><select id="st"></select></div>
-<div><label>ज़िला / District</label><select id="di"></select></div>
-<div><label>मंडी / Mandi</label><select id="mk"></select></div>
-<div><label>फसल / Commodity</label><select id="co"></select></div>
+<div class="card">
+<div class="f">
+<div><label for="st">राज्य / State</label><select id="st"></select></div>
+<div><label for="di">ज़िला / District</label><select id="di"></select></div>
+<div><label for="mk">मंडी / Mandi</label><select id="mk"></select></div>
+<div><label for="co">फसल / Commodity</label><select id="co"></select></div>
 </div>
+<div class="bar">
+<input id="q" type="search" placeholder="खोजें: मंडी, ज़िला या सब्ज़ी (जैसे Bhairunda, आलू, प्याज, टमाटर, गेहूं)">
+<label class="chk"><input type="checkbox" id="veg"> केवल सब्ज़ी (Vegetables)</label>
+</div>
+</div>
+<div class="card alt" id="alt" hidden></div>
 <div class="card kpi" id="kpi"></div>
 <div class="card"><canvas id="ch" height="130"></canvas><p class="note" id="note"></p></div>
-<div class="card"><b>मंडी-वार भाव</b>
+<div class="card"><b>मंडी-वार भाव</b><span class="note" id="tinfo" style="margin-left:8px"></span>
 <div class="w"><table><thead><tr><th>फसल</th><th>मंडी</th><th>ज़िला</th><th>Variety</th><th>Min</th><th>Max</th><th>Modal</th><th>तारीख</th></tr></thead><tbody id="tb"></tbody></table></div></div>
-<p class="note">Source: Agmarknet / data.gov.in. अनुमान सिर्फ़ जानकारी के लिए है, बेचने का फैसला अपनी ज़िम्मेदारी पर लें।</p>
+<p class="note">Source: Agmarknet / data.gov.in. अनुमान सिर्फ़ statistical है, बेचने का फैसला अपनी ज़िम्मेदारी पर लें।</p>
 </main>
 <script>
+const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>ESC_MAP[c]);
 const R=x=>x==null?'-':Math.round(x),$=i=>document.getElementById(i),uniq=a=>[...new Set(a)].sort();
+const VEG_RE=/tomato|potato|onion|brinjal|cabbage|cauliflower|bhindi|ladies finger|chilli|capsicum|garlic|ginger|gourd|ashgourd|snakeguard|ridgeguard|spinach|coriander|carrot|radish|raddish|lemon|peas|pea pod|pumpkin|cucumber|cucumbar|amaranthus|amranthas|drumstick|tinda|turnip|beans|tapioca|yam|colacasia|taro|methi|mint|pudina|mushroom|beetroot|knool|khol|chow|squash|baby corn|sweet corn|sweet saag|melon|kakri|leafy|fresh vegetables|banana - green|gram raw|cowpea\(veg\)|turmeric\(raw\)|thondekai|seemebadnekai|thogrikai/i;
+const ALIASES=[
+ ['bhairunda','bherunda'],['भैरूंदा','bherunda'],['नसरुल्लागंज','nasrullaganj'],
+ ['aloo','potato'],['alu','potato'],['आलू','potato'],
+ ['pyaz','onion'],['pyaj','onion'],['kanda','onion'],['प्याज','onion'],
+ ['tamatar','tomato'],['टमाटर','tomato'],
+ ['phool gobhi','cauliflower'],['फूलगोभी','cauliflower'],
+ ['patta gobhi','cabbage'],['band gobhi','cabbage'],['पत्तागोभी','cabbage'],['gobhi','cauliflower cabbage'],
+ ['bhindi','bhindi'],['भिंडी','bhindi'],
+ ['baingan','brinjal'],['बैंगन','brinjal'],
+ ['mirch','chilli'],['mirchi','chilli'],['मिर्च','chilli'],
+ ['lahsun','garlic'],['लहसुन','garlic'],
+ ['adrak','ginger'],['अदरक','ginger'],
+ ['lauki','bottle gourd'],['लौकी','bottle gourd'],
+ ['karela','bitter gourd'],['करेला','bitter gourd'],
+ ['matar','peas'],['मटर','peas'],
+ ['gajar','carrot'],['गाजर','carrot'],
+ ['mooli','radish raddish'],['मूली','radish raddish'],
+ ['palak','spinach'],['पालक','spinach'],
+ ['dhaniya','coriander'],['धनिया','coriander'],
+ ['nimbu','lemon lime'],['नींबू','lemon lime'],
+ ['gehu','wheat'],['gehun','wheat'],['गेहूं','wheat'],
+ ['dhan','paddy'],['धान','paddy'],
+ ['chana','gram'],['चना','gram'],
+ ['soya','soyabean'],['सोयाबीन','soyabean'],
+ ['makka','maize'],['मक्का','maize'],
+ ['moong','green gram'],['मूंग','green gram'],
+ ['urad','black gram'],['उड़द','black gram'],
+ ['sarson','mustard'],['सरसों','mustard'],
+ ['sabji','tomato potato onion brinjal cabbage cauliflower bhindi chilli']
+];
 let IDX,D,chart;
-const opt=(el,arr,all)=>{el.innerHTML=(all?'<option value="">सभी</option>':'')+arr.map(x=>`<option>${x}</option>`).join('')};
-const rowsFor=()=>{const di=$('di').value,mk=$('mk').value;return D.rows.filter(r=>(!di||r[0]===di)&&(!mk||r[1]===mk))};
-function setMk(){opt($('mk'),uniq(rowsFor().map(r=>r[1])),true)}
-function setCom(keep){const cs=uniq(rowsFor().map(r=>r[2]));opt($('co'),cs,true);$('co').options[0].textContent='सभी फसल';
- $('co').value=(keep!==undefined&&(keep===''||cs.includes(keep)))?keep:(cs[0]||'')}
-function holt(v,h){const a=.5,b=.2,p=.9;let l=v[0],t=v[1]-v[0];const res=[];
- for(let i=1;i<v.length;i++){const y=v[i],fc=l+p*t;res.push(y-fc);const ln=a*y+(1-a)*(l+p*t);t=b*(ln-l)+(1-b)*p*t;l=ln}
- const m=res.reduce((s,x)=>s+x,0)/res.length,sd=Math.sqrt(res.reduce((s,x)=>s+(x-m)**2,0)/res.length);
- let cum=0;return Array.from({length:h},(_,k)=>{cum+=p**(k+1);return[l+cum*t,1.28*sd*Math.sqrt(k+1)]})}
+const isVeg=c=>VEG_RE.test(c||'');
+function opt(el,arr,allLabel){
+ el.innerHTML=(allLabel?`<option value="">${esc(allLabel)}</option>`:'')+arr.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+}
+function matchTerms(q){
+ const raw=q.trim().toLowerCase();
+ if(!raw)return null;
+ const terms=new Set([raw]);
+ for(const [a,b] of ALIASES)if(raw.includes(a))for(const w of b.split(' '))terms.add(w);
+ return [...terms];
+}
+function rowsFiltered(ignoreSearch){
+ const di=$('di').value,mk=$('mk').value,vegOnly=$('veg').checked,terms=ignoreSearch?null:matchTerms($('q').value);
+ return D.rows.filter(r=>{
+  if(di&&r[0]!==di)return false;
+  if(mk&&r[1]!==mk)return false;
+  if(vegOnly&&!isVeg(r[2]))return false;
+  if(terms){
+   const hay=(r[0]+' '+r[1]+' '+r[2]+' '+r[3]).toLowerCase();
+   if(!terms.some(t=>hay.includes(t)))return false;
+  }
+  return true;
+ });
+}
+function setMk(){opt($('mk'),uniq(rowsFiltered(true).map(r=>r[1])),'सभी मंडी')}
+function setCom(keep,useSearch){
+ const cs=uniq(rowsFiltered(!useSearch).map(r=>r[2]));
+ opt($('co'),cs,'सभी फसल');
+ $('co').value=(keep!==undefined&&(keep===''||cs.includes(keep)))?keep:(cs[0]||'');
+}
+function holt(v,obsMask,h){
+ const a=.5,b=.2,p=.9;let l=v[0],t=v[1]-v[0];const allRes=[],obsRes=[];
+ for(let i=1;i<v.length;i++){
+  const y=v[i],fc=l+p*t,err=y-fc;
+  allRes.push(err);
+  if(obsMask[i])obsRes.push(err);
+  const ln=a*y+(1-a)*(l+p*t);
+  t=b*(ln-l)+(1-b)*p*t;
+  l=ln;
+ }
+ const res=obsRes.length>=3?obsRes:allRes;
+ const m=res.reduce((s,x)=>s+x,0)/res.length;
+ const sd=Math.sqrt(res.reduce((s,x)=>s+(x-m)**2,0)/res.length);
+ let cum=0;
+ return Array.from({length:h},(_,k)=>{cum+=p**(k+1);return[Math.max(0,l+cum*t),1.28*sd*Math.sqrt(k+1)]});
+}
 function series(co,di,mk){
  const keys=Object.keys(D.s).filter(k=>{const [d,m,c]=k.split('|');return c===co&&(!di||d===di)&&(!mk||m===mk)});
  const n=D.dates.length,v=Array(n).fill(null);
  for(let i=0;i<n;i++){let s=0,c=0;for(const k of keys){const x=D.s[k][i];if(x!=null){s+=x;c++}}if(c)v[i]=s/c}
  const a=v.findIndex(x=>x!=null);if(a<0)return null;
- const dates=D.dates.slice(a),vals=v.slice(a),pts=vals.filter(x=>x!=null).length;
- for(let i=0;i<vals.length;i++)if(vals[i]==null){const l=i-1;let r=i+1;while(r<vals.length&&vals[r]==null)r++;
-  vals[i]=r>=vals.length?vals[l]:vals[l]+(vals[r]-vals[l])*(i-l)/(r-l)}
- return{dates,vals,pts}}
+ let b=n-1;while(b>a&&v[b]==null)b--;
+ const dates=D.dates.slice(a,b+1),vals=v.slice(a,b+1),obsMask=vals.map(x=>x!=null),pts=obsMask.filter(Boolean).length;
+ for(let i=0;i<vals.length;i++)if(vals[i]==null){
+  const l=i-1;let r=i+1;while(r<vals.length&&vals[r]==null)r++;
+  vals[i]=vals[l]+(vals[r]-vals[l])*(i-l)/(r-l);
+ }
+ return{dates,vals,obsMask,pts,lastDate:dates[dates.length-1]};
+}
 function draw(f,fc){
  if(chart)chart.destroy();
  const h=f?f.vals.slice(-90).map(Math.round):[],hd=f?f.dates.slice(-90):[];
  const labels=[...hd,...fc.map(x=>x.d)],pad=Array(h.length).fill(null),last=h.length?h[h.length-1]:null;
  const ds=[{label:'पिछला भाव',data:[...h,...fc.map(()=>null)],borderColor:'#2e7d32',pointRadius:h.length<3?4:0,tension:.2}];
- if(fc.length){const s=pad.slice();s[h.length-1]=last;
-  ds.push({label:'अनुमान',data:[...s,...fc.map(x=>x.p)],borderColor:'#f9a825',borderDash:[6,4],pointRadius:0},
+ if(fc.length){
+  const s=pad.slice();s[h.length-1]=last;
+  ds.push(
+   {label:'अनुमान',data:[...s,...fc.map(x=>x.p)],borderColor:'#f9a825',borderDash:[6,4],pointRadius:0},
    {label:'ऊपर सीमा',data:[...s,...fc.map(x=>x.hi)],borderColor:'transparent',backgroundColor:'rgba(249,168,37,.15)',pointRadius:0,fill:'+1'},
-   {label:'नीचे सीमा',data:[...s,...fc.map(x=>x.lo)],borderColor:'transparent',pointRadius:0})}
- chart=new Chart($('ch'),{type:'line',data:{labels,datasets:ds},options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{filter:i=>!i.text.includes('सीमा')}}},scales:{x:{ticks:{maxTicksLimit:8}}}}})}
+   {label:'नीचे सीमा',data:[...s,...fc.map(x=>x.lo)],borderColor:'transparent',pointRadius:0}
+  );
+ }
+ chart=new Chart($('ch'),{type:'line',data:{labels,datasets:ds},options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{filter:i=>!i.text.includes('सीमा')}}},scales:{x:{ticks:{maxTicksLimit:8}}}}});
+}
+function renderNearbyVegFallback(di,mk,scopeRows){
+ const box=$('alt');
+ const scopeVeg=scopeRows.filter(r=>isVeg(r[2]));
+ const uniqueMandis=uniq(scopeRows.map(r=>r[1]));
+ const showVegHint=(di||mk||$('veg').checked||(Boolean($('q').value.trim())&&uniqueMandis.length<=1))&&scopeVeg.length===0;
+ if(!showVegHint){box.hidden=true;box.innerHTML='';return;}
+
+ const stateVeg=D.rows.filter(r=>isVeg(r[2]));
+ if(!stateVeg.length){
+  box.hidden=false;
+  box.innerHTML='<b>इस राज्य में अभी सब्ज़ी के ताज़ा भाव उपलब्ध नहीं हैं।</b><p class="note">Agmarknet/data.gov.in पर इस समय केवल अनाज/दलहन/तिलहन की प्रविष्टियाँ आई हैं।</p>';
+  return;
+ }
+ const byMandi={};
+ for(const r of stateVeg){
+  const key=r[0]+'|'+r[1];
+  if(!byMandi[key])byMandi[key]={di:r[0],mk:r[1],fv:/f&v|sabji|veg/i.test(r[1]),coms:new Set(),sample:r};
+  byMandi[key].coms.add(r[2]);
+ }
+ const topMandis=Object.values(byMandi).sort((a,b)=>(b.fv-a.fv)||(b.coms.size-a.coms.size)).slice(0,8);
+ const who=mk||(uniqueMandis.length===1?uniqueMandis[0]:'')||di||$('q').value.trim()||'इस चयन';
+ box.hidden=false;
+ box.innerHTML=`<b>${esc(who)} में सरकारी पोर्टल (Agmarknet) पर सब्ज़ी के भाव दर्ज नहीं हैं</b>`+
+  `<p class="note">यहाँ मुख्यतः अनाज/तिलहन रिपोर्ट होते हैं। इस राज्य की प्रमुख सब्ज़ी मंडियों पर क्लिक करके भाव व अनुमान देखें:</p>`+
+  `<div class="chips">${topMandis.map(m=>`<button type="button" class="chip" data-di="${esc(m.di)}" data-mk="${esc(m.mk)}" data-co="${esc(m.sample[2])}">${esc(m.mk)} (${esc(m.di)}) · ${m.coms.size} सब्ज़ी</button>`).join('')}</div>`;
+ box.querySelectorAll('.chip').forEach(btn=>{
+  btn.onclick=()=>{
+   $('q').value='';
+   $('di').value=btn.dataset.di;
+   setMk();
+   $('mk').value=btn.dataset.mk;
+   setCom(btn.dataset.co,true);
+   render();
+  };
+ });
+}
 function render(){
  const co=$('co').value,di=$('di').value,mk=$('mk').value;
- const rows=rowsFor().filter(r=>!co||r[2]===co);
+ const scopeRows=rowsFiltered(false);
+ renderNearbyVegFallback(di,mk,scopeRows);
+ const rows=scopeRows.filter(r=>!co||r[2]===co);
  rows.sort(co?(a,b)=>b[6]-a[6]:(a,b)=>a[2].localeCompare(b[2])||b[6]-a[6]);
- $('tb').innerHTML=rows.length?rows.slice(0,1500).map(r=>`<tr><td>${r[2]}</td><td>${r[1]}</td><td>${r[0]}</td><td>${r[3]}</td><td>${R(r[4])}</td><td>${R(r[5])}</td><td><b>${R(r[6])}</b></td><td>${r[7]}</td></tr>`).join(''):'<tr><td colspan="8">इस चयन का भाव उपलब्ध नहीं है।</td></tr>';
+
+ const shown=rows.slice(0,1500);
+ $('tinfo').textContent=rows.length>1500?`कुल ${rows.length} में से शीर्ष 1,500 भाव दिखाए जा रहे हैं (फ़िल्टर/खोज का उपयोग करें)`:`कुल ${rows.length} भाव`;
+ $('tb').innerHTML=shown.length?shown.map(r=>`<tr><td>${esc(r[2])}</td><td>${esc(r[1])}</td><td>${esc(r[0])}</td><td>${esc(r[3])}</td><td>${R(r[4])}</td><td>${R(r[5])}</td><td><b>${R(r[6])}</b></td><td>${esc(r[7])}</td></tr>`).join(''):'<tr><td colspan="8">इस चयन का भाव उपलब्ध नहीं है।</td></tr>';
+
  let k='',note='',fc=[],f=null;
- if(co&&rows.length){const avg=Math.round(rows.reduce((s,r)=>s+r[6],0)/rows.length);
-  k=`<div><small>औसत भाव</small><b>₹${avg}</b></div><div><small>सबसे अच्छी मंडी</small><b>${rows[0][1]}</b>₹${R(rows[0][6])}</div>`}
- else k=`<div><small>कुल भाव (फसल × मंडी)</small><b>${rows.length}</b></div>`;
- if(co){f=series(co,di,mk);
-  if(f&&f.pts>=10){const out=holt(f.vals,14),last=new Date(f.dates[f.dates.length-1]+'T00:00:00Z');
-   fc=out.map(([p,e],i)=>{const d=new Date(last);d.setUTCDate(d.getUTCDate()+i+1);return{d:d.toISOString().slice(0,10),p:Math.round(p),lo:Math.round(p-e),hi:Math.round(p+e)}});
-   const cur=f.vals[f.vals.length-1],ch=(fc[13].p-cur)/cur*100,t=ch>2?'up':ch<-2?'down':'flat';
-   k+=`<div><small>14 दिन का अनुमान</small><b class="${t}">${{up:'⬆ तेज़ी',down:'⬇ मंदी',flat:'➡ स्थिर'}[t]} ${ch.toFixed(1)}%</b></div>`;
-   const b=fc.slice(0,7).reduce((x,y)=>y.p>x.p?y:x);k+=`<div><small>अगले 7 दिन में बेस्ट दिन</small><b>${b.d}</b></div>`;
-   note='ये सिर्फ़ statistical अनुमान है, पक्का भाव नहीं। बारिश, नीति, निर्यात जैसे झटके इसमें शामिल नहीं।'}
-  else note=`अनुमान के लिए कम से कम 10 दिन का डेटा चाहिए (अभी ${f?f.pts:0} दिन)। डेटा रोज़ जुड़ता है।`}
- else note='चार्ट और अनुमान के लिए एक फसल चुनें।';
- $('kpi').innerHTML=k;$('note').textContent=note;draw(f,fc)}
-async function loadState(){const f=IDX.states.find(s=>s.name===$('st').value).file;
+ if(co&&rows.length){
+  const avg=Math.round(rows.reduce((s,r)=>s+r[6],0)/rows.length);
+  k=`<div><small>औसत भाव</small><b>₹${avg}</b></div><div><small>सबसे अच्छी मंडी</small><b>${esc(rows[0][1])}</b>₹${R(rows[0][6])}</div>`;
+ }else{
+  k=`<div><small>कुल भाव (फसल × मंडी)</small><b>${rows.length}</b></div>`;
+ }
+ if(co){
+  f=series(co,di,mk);
+  if(f&&f.pts>=10){
+   const out=holt(f.vals,f.obsMask,14),last=new Date(f.lastDate+'T00:00:00Z');
+   fc=out.map(([p,e],i)=>{const d=new Date(last);d.setUTCDate(d.getUTCDate()+i+1);return{d:d.toISOString().slice(0,10),p:Math.round(p),lo:Math.max(0,Math.round(p-e)),hi:Math.round(p+e)}});
+   const cur=f.vals[f.vals.length-1];
+   if(cur>0){
+    const ch=(fc[13].p-cur)/cur*100,t=ch>2?'up':ch<-2?'down':'flat';
+    k+=`<div><small>14 दिन का अनुमान</small><b class="${t}">${{up:'⬆ तेज़ी',down:'⬇ मंदी',flat:'➡ स्थिर'}[t]} ${ch.toFixed(1)}%</b></div>`;
+   }
+   const b=fc.slice(0,7).reduce((x,y)=>y.p>x.p?y:x);
+   k+=`<div><small>अगले 7 दिन में बेस्ट दिन</small><b>${esc(b.d)}</b></div>`;
+   const latestGlobal=D.dates[D.dates.length-1];
+   const staleNote=f.lastDate!==latestGlobal?` (आखिरी उपलब्ध डेटा: ${f.lastDate})`:'';
+   note=`ये सिर्फ़ statistical अनुमान है, पक्का भाव नहीं। बारिश, नीति, निर्यात जैसे झटके इसमें शामिल नहीं।${staleNote}`;
+  }else{
+   note=`अनुमान के लिए कम से कम 10 दिन का डेटा चाहिए (अभी ${f?f.pts:0} दिन)। डेटा रोज़ जुड़ता है (या backfill से पुराने दिन जोड़े जा सकते हैं)।`;
+  }
+ }else{
+  note='चार्ट और अनुमान के लिए एक फसल चुनें।';
+ }
+ $('kpi').innerHTML=k;$('note').textContent=note;draw(f,fc);
+}
+async function loadState(){
+ const name=$('st').value;
+ try{localStorage.setItem('mandi_state',name);}catch(_){}
+ const f=IDX.states.find(s=>s.name===name).file;
  D=await(await fetch('data/'+f)).json();
- opt($('di'),uniq(D.rows.map(r=>r[0])),true);$('di').value='';$('mk').innerHTML='';setMk();$('mk').value='';setCom();render()}
+ opt($('di'),uniq(D.rows.map(r=>r[0])),'सभी ज़िले');$('di').value='';
+ $('mk').innerHTML='';setMk();$('mk').value='';
+ setCom();render();
+}
 $('st').onchange=loadState;
-$('di').onchange=()=>{$('mk').value='';setMk();setCom($('co').value);render()};
-$('mk').onchange=()=>{setCom($('co').value);render()};
+$('di').onchange=()=>{$('mk').value='';setMk();setCom($('co').value,true);render()};
+$('mk').onchange=()=>{setCom($('co').value,true);render()};
 $('co').onchange=render;
-(async()=>{try{IDX=await(await fetch('data/index.json')).json();
- $('upd').textContent='अपडेट: '+IDX.updated;opt($('st'),IDX.states.map(s=>s.name));await loadState()}
- catch(e){$('note').textContent='डेटा अभी तैयार नहीं है। GitHub Action का पहला run पूरा होने दें।'}})();
+$('q').oninput=()=>{setCom($('co').value,true);render()};
+$('veg').onchange=()=>{setMk();setCom($('co').value,true);render()};
+(async()=>{try{
+ IDX=await(await fetch('data/index.json')).json();
+ $('upd').textContent='अपडेट: '+IDX.updated+` (${IDX.days} दिन)`;
+ opt($('st'),IDX.states.map(s=>s.name));
+ let saved='';try{saved=localStorage.getItem('mandi_state')||'';}catch(_){}
+ if(saved&&IDX.states.some(s=>s.name===saved))$('st').value=saved;
+ await loadState();
+}catch(e){
+ $('note').textContent='डेटा अभी तैयार नहीं है। GitHub Action का पहला run पूरा होने दें।';
+}})();
 </script></body></html>

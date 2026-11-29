@@ -3,6 +3,19 @@ on:
   schedule:
     - cron: "30 */3 * * *"   # har 3 ghante (UTC)
   workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "Historical backfill days (e.g. 30 or 60; 0 = daily only)"
+        required: false
+        default: "0"
+      backfill_state:
+        description: "Optional state filter for backfill (blank = all India)"
+        required: false
+        default: ""
+      fetch_limit:
+        description: "Records per API page (100-500)"
+        required: false
+        default: "100"
 permissions:
   contents: write
 concurrency:
@@ -18,9 +31,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python scripts/update.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
+      - name: Fetch & build mandi data
+        run: python scripts/update.py
         env:
           DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '0' }}
+          BACKFILL_STATE: ${{ github.event.inputs.backfill_state || '' }}
+          FETCH_LIMIT: ${{ github.event.inputs.fetch_limit || '100' }}
       - name: Commit data
         run: |
           git config user.name "mandi-bot"
